@@ -2,9 +2,6 @@ import torch
 
 from .scatter_ops import scatter_sum
 from . import fastba
-import lietorch
-from lietorch import SE3
-
 from .utils import Timer
 
 from . import projective_ops as pops
@@ -53,7 +50,7 @@ def disp_retr(disps, dz, ii):
 # apply retraction operator to poses
 def pose_retr(poses, dx, ii):
     ii = ii.to(device=dx.device)
-    return poses.retr(scatter_sum(dx, ii, dim=1, dim_size=poses.shape[1]))
+    return poses.Retr(scatter_sum(dx, ii, dim=1, dim_size=poses.shape[1]))
 
 def block_matmul(A, B):
     """ block matrix multiply """

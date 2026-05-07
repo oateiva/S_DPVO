@@ -6,8 +6,7 @@ from collections import OrderedDict
 
 from . import fastba
 from . import altcorr
-import lietorch
-from lietorch import SE3
+import pypose as pp
 
 from .extractor import BasicEncoder, BasicEncoder4
 from .blocks import GradientClip, GatedResidual, SoftAgg
@@ -205,7 +204,7 @@ class VONet(nn.Module):
         imap = imap.view(b, -1, DIM)
         net = torch.zeros(b, len(kk), DIM, device="cuda", dtype=torch.float)
         
-        Gs = SE3.IdentityLike(poses)
+        Gs = pp.identity_SE3(*poses.lshape, device=poses.device, dtype=poses.dtype)
 
         if structure_only:
             Gs.data[:] = poses.data[:]

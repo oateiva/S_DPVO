@@ -1,9 +1,31 @@
 import torch
 import torch.nn.functional as F
 
-from lietorch import SE3, Sim3
+import pypose as pp
 
 MIN_DEPTH = 0.2
+
+def _act4(G, X):
+    """SE3 action on 4-vec [xn,yn,z,d]: result = [R*xyz + d*t, d]."""
+    mat = G.matrix()
+    R   = mat[..., :3, :3]
+    t   = mat[..., :3, 3]
+    new_xyz = (R @ X[..., :3].unsqueeze(-1)).squeeze(-1) + X[..., 3:] * t
+    return torch.cat([new_xyz, X[..., 3:]], dim=-1)
+
+def _adjT(G, J):
+    """adjT(G) applied to Jacobian rows J [..., 6] -> [..., 6]."""
+    mat = G.matrix()
+    R   = mat[..., :3, :3]
+    t   = mat[..., :3, 3]
+    tx  = torch.zeros(*t.shape[:-1], 3, 3, device=t.device, dtype=t.dtype)
+    tx[..., 0, 1] = -t[..., 2]; tx[..., 0, 2] =  t[..., 1]
+    tx[..., 1, 0] =  t[..., 2]; tx[..., 1, 2] = -t[..., 0]
+    tx[..., 2, 0] = -t[..., 1]; tx[..., 2, 1] =  t[..., 0]
+    top = torch.cat([R, tx @ R], dim=-1)
+    bot = torch.cat([torch.zeros_like(R), R], dim=-1)
+    Ad  = torch.cat([top, bot], dim=-2)
+    return (Ad.transpose(-1, -2) @ J.unsqueeze(-1)).squeeze(-1)
 
 def extract_intrinsics(intrinsics):
     return intrinsics[...,None,None,:].unbind(dim=-1)
@@ -57,12 +79,12 @@ def transform(poses, patches, intrinsics, ii, jj, kk, depth=False, valid=False, 
     X0 = iproj(patches[:,kk], intrinsics[:,ii])
 
     # transform
-    Gij = poses[:, jj] * poses[:, ii].inv()
+    Gij = poses[:, jj] @ poses[:, ii].Inv()
 
     if tonly:
         Gij[...,3:] = torch.as_tensor([0,0,0,1], device=Gij.device)
 
-    X1 = Gij[:,:,None,None] * X0
+    X1 = _act4(Gij[:,:,None,None], X0)
 
     # project
     x1 = proj(X1, intrinsics[:,jj], depth)
@@ -92,7 +114,7 @@ def transform(poses, patches, intrinsics, ii, jj, kk, depth=False, valid=False, 
         ], dim=-1).view(1, len(ii), 2, 4)
 
         Jj = torch.matmul(Jp, Ja)
-        Ji = -Gij[:,:,None].adjT(Jj)
+        Ji = -_adjT(Gij[:,:,None], Jj)
         
         Jz = torch.matmul(Jp, Gij.matrix()[...,:,3:])
 
@@ -105,7 +127,7 @@ def transform(poses, patches, intrinsics, ii, jj, kk, depth=False, valid=False, 
 
 def point_cloud(poses, patches, intrinsics, ix):
     """ generate point cloud from patches """
-    return poses[:,ix,None,None].inv() * iproj(patches, intrinsics[:,ix])
+    return _act4(poses[:,ix,None,None].Inv(), iproj(patches, intrinsics[:,ix]))
 
 
 def flow_mag(poses, patches, intrinsics, ii, jj, kk, beta=0.3):

@@ -2,7 +2,7 @@ import numpy as np
 import os.path as osp
 
 import torch
-from lietorch import SE3
+import pypose as pp
 
 from scipy.spatial.transform import Rotation
 
@@ -90,9 +90,9 @@ def all_pairs_distance_matrix(poses, beta=2.5):
     """ compute distance matrix between all pairs of poses """
     poses = np.array(poses, dtype=np.float32)
     poses[:,:3] *= beta # scale to balence rot + trans
-    poses = SE3(torch.from_numpy(poses))
+    poses = pp.SE3(torch.from_numpy(poses))
 
-    r = (poses[:,None].inv() * poses[None,:]).log()
+    r = (poses[:,None].Inv() @ poses[None,:]).Log()
     return r.norm(dim=-1).cpu().numpy()
 
 def pose_matrix_to_quaternion(pose):
@@ -102,9 +102,9 @@ def pose_matrix_to_quaternion(pose):
 
 def compute_distance_matrix_flow(poses, disps, intrinsics):
     """ compute flow magnitude between all pairs of frames """
-    if not isinstance(poses, SE3):
+    if not isinstance(poses, pp.LieTensor):
         poses = torch.from_numpy(poses).float().cuda()[None]
-        poses = SE3(poses).inv()
+        poses = pp.SE3(poses).Inv()
 
         disps = torch.from_numpy(disps).float().cuda()[None]
         intrinsics = torch.from_numpy(intrinsics).float().cuda()[None]

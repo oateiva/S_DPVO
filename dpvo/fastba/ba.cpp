@@ -55,17 +55,17 @@ torch::Tensor reproject(
 // {
 //   ii = ii.to(torch::kCPU);
 //   jj = jj.to(torch::kCPU);
-//   auto ii_data = ii.accessor<long,1>();
-//   auto jj_data = jj.accessor<long,1>();
+//   auto ii_data = ii.accessor<int64_t,1>();
+//   auto jj_data = jj.accessor<int64_t,1>();
 
-//   std::unordered_map<long, std::vector<long>> graph;
-//   std::unordered_map<long, std::vector<long>> index;
+//   std::unordered_map<long, std::vector<int64_t>> graph;
+//   std::unordered_map<long, std::vector<int64_t>> index;
 //   for (int i=0; i < ii.size(0); i++) {
 //     const long ix = ii_data[i];
 //     const long jx = jj_data[i];
 //     if (graph.find(ix) == graph.end()) {
-//       graph[ix] = std::vector<long>();
-//       index[ix] = std::vector<long>();
+//       graph[ix] = std::vector<int64_t>();
+//       index[ix] = std::vector<int64_t>();
 //     }
 //     graph[ix].push_back(jx);
 //     index[ix].push_back( i);
@@ -75,12 +75,12 @@ torch::Tensor reproject(
 //   torch::Tensor ix = torch::empty({ii.size(0)}, opts);
 //   torch::Tensor jx = torch::empty({jj.size(0)}, opts); 
 
-//   auto ix_data = ix.accessor<long,1>();
-//   auto jx_data = jx.accessor<long,1>();
+//   auto ix_data = ix.accessor<int64_t,1>();
+//   auto jx_data = jx.accessor<int64_t,1>();
 
-//   for (std::pair<long, std::vector<long>> element : graph) {
-//     std::vector<long>& v = graph[element.first];
-//     std::vector<long>& idx = index[element.first];
+//   for (std::pair<long, std::vector<int64_t>> element : graph) {
+//     std::vector<int64_t>& v = graph[element.first];
+//     std::vector<int64_t>& idx = index[element.first];
 
 //     std::stable_sort(idx.begin(), idx.end(),
 //        [&v](size_t i, size_t j) {return v[i] < v[j];});
@@ -109,10 +109,10 @@ std::vector<torch::Tensor> neighbors(torch::Tensor ii, torch::Tensor jj)
   torch::Tensor perm = std::get<1>(tup).to(torch::kCPU);
 
   jj = jj.to(torch::kCPU);
-  auto jj_accessor = jj.accessor<long,1>();
+  auto jj_accessor = jj.accessor<int64_t,1>();
 
-  auto perm_accessor = perm.accessor<long,1>();
-  std::vector<std::vector<long>> index(uniq.size(0));
+  auto perm_accessor = perm.accessor<int64_t,1>();
+  std::vector<std::vector<int64_t>> index(uniq.size(0));
   for (int i=0; i < ii.size(0); i++) {
     index[perm_accessor[i]].push_back(i);
   }
@@ -121,11 +121,11 @@ std::vector<torch::Tensor> neighbors(torch::Tensor ii, torch::Tensor jj)
   torch::Tensor ix = torch::empty({ii.size(0)}, opts);
   torch::Tensor jx = torch::empty({ii.size(0)}, opts); 
 
-  auto ix_accessor = ix.accessor<long,1>();
-  auto jx_accessor = jx.accessor<long,1>();
+  auto ix_accessor = ix.accessor<int64_t,1>();
+  auto jx_accessor = jx.accessor<int64_t,1>();
 
   for (int i=0; i<uniq.size(0); i++) {
-    std::vector<long>& idx = index[i];
+    std::vector<int64_t>& idx = index[i];
     std::stable_sort(idx.begin(), idx.end(),
        [&jj_accessor](size_t i, size_t j) {return jj_accessor[i] < jj_accessor[j];});
 

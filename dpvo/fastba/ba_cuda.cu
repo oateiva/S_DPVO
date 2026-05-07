@@ -189,7 +189,7 @@ __global__ void pose_retr_kernel(const int t0, const int t1,
 
 
 __global__ void patch_retr_kernel(
-    torch::PackedTensorAccessor32<long,1,torch::RestrictPtrTraits> index,
+    torch::PackedTensorAccessor32<int64_t,1,torch::RestrictPtrTraits> index,
     torch::PackedTensorAccessor32<float,4,torch::RestrictPtrTraits> patches,
     torch::PackedTensorAccessor32<float,1,torch::RestrictPtrTraits> update)
 {
@@ -218,10 +218,10 @@ __global__ void reprojection_residuals_and_hessian(
     const torch::PackedTensorAccessor32<float,2,torch::RestrictPtrTraits> target,
     const torch::PackedTensorAccessor32<float,2,torch::RestrictPtrTraits> weight,
     const torch::PackedTensorAccessor32<float,1,torch::RestrictPtrTraits> lmbda,
-    const torch::PackedTensorAccessor32<long,1,torch::RestrictPtrTraits> ii,
-    const torch::PackedTensorAccessor32<long,1,torch::RestrictPtrTraits> jj,
-    const torch::PackedTensorAccessor32<long,1,torch::RestrictPtrTraits> kk,
-    const torch::PackedTensorAccessor32<long,1,torch::RestrictPtrTraits> ku,
+    const torch::PackedTensorAccessor32<int64_t,1,torch::RestrictPtrTraits> ii,
+    const torch::PackedTensorAccessor32<int64_t,1,torch::RestrictPtrTraits> jj,
+    const torch::PackedTensorAccessor32<int64_t,1,torch::RestrictPtrTraits> kk,
+    const torch::PackedTensorAccessor32<int64_t,1,torch::RestrictPtrTraits> ku,
     torch::PackedTensorAccessor32<float,2,torch::RestrictPtrTraits> B,
     torch::PackedTensorAccessor32<float,2,torch::RestrictPtrTraits> E,
     torch::PackedTensorAccessor32<float,1,torch::RestrictPtrTraits> C,
@@ -369,9 +369,9 @@ __global__ void reproject(
     const torch::PackedTensorAccessor32<float,2,torch::RestrictPtrTraits> poses,
     const torch::PackedTensorAccessor32<float,4,torch::RestrictPtrTraits> patches,
     const torch::PackedTensorAccessor32<float,2,torch::RestrictPtrTraits> intrinsics,
-    const torch::PackedTensorAccessor32<long,1,torch::RestrictPtrTraits> ii,
-    const torch::PackedTensorAccessor32<long,1,torch::RestrictPtrTraits> jj,
-    const torch::PackedTensorAccessor32<long,1,torch::RestrictPtrTraits> kk,
+    const torch::PackedTensorAccessor32<int64_t,1,torch::RestrictPtrTraits> ii,
+    const torch::PackedTensorAccessor32<int64_t,1,torch::RestrictPtrTraits> jj,
+    const torch::PackedTensorAccessor32<int64_t,1,torch::RestrictPtrTraits> kk,
     torch::PackedTensorAccessor32<float,4,torch::RestrictPtrTraits> coords) {
 
   __shared__ float fx, fy, cx, cy;
@@ -476,10 +476,10 @@ std::vector<torch::Tensor> cuda_ba(
       target.packed_accessor32<float,2,torch::RestrictPtrTraits>(),
       weight.packed_accessor32<float,2,torch::RestrictPtrTraits>(),
       lmbda.packed_accessor32<float,1,torch::RestrictPtrTraits>(),
-      ii.packed_accessor32<long,1,torch::RestrictPtrTraits>(),
-      jj.packed_accessor32<long,1,torch::RestrictPtrTraits>(),
-      kk.packed_accessor32<long,1,torch::RestrictPtrTraits>(),
-      ku.packed_accessor32<long,1,torch::RestrictPtrTraits>(),
+      ii.packed_accessor32<int64_t,1,torch::RestrictPtrTraits>(),
+      jj.packed_accessor32<int64_t,1,torch::RestrictPtrTraits>(),
+      kk.packed_accessor32<int64_t,1,torch::RestrictPtrTraits>(),
+      ku.packed_accessor32<int64_t,1,torch::RestrictPtrTraits>(),
       B.packed_accessor32<float,2,torch::RestrictPtrTraits>(),
       E.packed_accessor32<float,2,torch::RestrictPtrTraits>(),
       C.packed_accessor32<float,1,torch::RestrictPtrTraits>(),
@@ -499,7 +499,7 @@ std::vector<torch::Tensor> cuda_ba(
       dZ = dZ.view({M});
 
       patch_retr_kernel<<<NUM_BLOCKS(M), NUM_THREADS>>>(
-        kx.packed_accessor32<long,1,torch::RestrictPtrTraits>(),
+        kx.packed_accessor32<int64_t,1,torch::RestrictPtrTraits>(),
         patches.packed_accessor32<float,4,torch::RestrictPtrTraits>(),
         dZ.packed_accessor32<float,1,torch::RestrictPtrTraits>());
 
@@ -530,7 +530,7 @@ std::vector<torch::Tensor> cuda_ba(
           dX.packed_accessor32<float,2,torch::RestrictPtrTraits>());
 
       patch_retr_kernel<<<NUM_BLOCKS(M), NUM_THREADS>>>(
-          kx.packed_accessor32<long,1,torch::RestrictPtrTraits>(),
+          kx.packed_accessor32<int64_t,1,torch::RestrictPtrTraits>(),
           patches.packed_accessor32<float,4,torch::RestrictPtrTraits>(),
           dZ.packed_accessor32<float,1,torch::RestrictPtrTraits>());
     }
@@ -565,9 +565,9 @@ torch::Tensor cuda_reproject(
     poses.packed_accessor32<float,2,torch::RestrictPtrTraits>(),
     patches.packed_accessor32<float,4,torch::RestrictPtrTraits>(),
     intrinsics.packed_accessor32<float,2,torch::RestrictPtrTraits>(),
-    ii.packed_accessor32<long,1,torch::RestrictPtrTraits>(),
-    jj.packed_accessor32<long,1,torch::RestrictPtrTraits>(),
-    kk.packed_accessor32<long,1,torch::RestrictPtrTraits>(),
+    ii.packed_accessor32<int64_t,1,torch::RestrictPtrTraits>(),
+    jj.packed_accessor32<int64_t,1,torch::RestrictPtrTraits>(),
+    kk.packed_accessor32<int64_t,1,torch::RestrictPtrTraits>(),
     coords.packed_accessor32<float,4,torch::RestrictPtrTraits>());
 
   return coords.view({1, N, 2, P, P});

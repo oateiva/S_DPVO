@@ -84,8 +84,8 @@ __global__ void corr_forward_kernel(int R,
     const torch::PackedTensorAccessor32<scalar_t,5,torch::RestrictPtrTraits> fmap1,
     const torch::PackedTensorAccessor32<scalar_t,5,torch::RestrictPtrTraits> fmap2,
     const torch::PackedTensorAccessor32<float,5,torch::RestrictPtrTraits> coords,
-    const torch::PackedTensorAccessor32<long,1,torch::RestrictPtrTraits> us,
-    const torch::PackedTensorAccessor32<long,1,torch::RestrictPtrTraits> vs,
+    const torch::PackedTensorAccessor32<int64_t,1,torch::RestrictPtrTraits> us,
+    const torch::PackedTensorAccessor32<int64_t,1,torch::RestrictPtrTraits> vs,
     torch::PackedTensorAccessor32<scalar_t,6,torch::RestrictPtrTraits> corr)
 {
   // diameter
@@ -141,8 +141,8 @@ __global__ void corr_backward_kernel(int R,
     const torch::PackedTensorAccessor32<scalar_t,5,torch::RestrictPtrTraits> fmap1,
     const torch::PackedTensorAccessor32<scalar_t,5,torch::RestrictPtrTraits> fmap2,
     const torch::PackedTensorAccessor32<float,5,torch::RestrictPtrTraits> coords,
-    const torch::PackedTensorAccessor32<long,1,torch::RestrictPtrTraits> us,
-    const torch::PackedTensorAccessor32<long,1,torch::RestrictPtrTraits> vs,
+    const torch::PackedTensorAccessor32<int64_t,1,torch::RestrictPtrTraits> us,
+    const torch::PackedTensorAccessor32<int64_t,1,torch::RestrictPtrTraits> vs,
     const torch::PackedTensorAccessor32<float,6,torch::RestrictPtrTraits> corr_grad,
     torch::PackedTensorAccessor32<scalar_t,5,torch::RestrictPtrTraits> fmap1_grad,
     torch::PackedTensorAccessor32<scalar_t,5,torch::RestrictPtrTraits> fmap2_grad)
@@ -213,8 +213,8 @@ std::vector<torch::Tensor> corr_cuda_forward(
         fmap1.packed_accessor32<scalar_t,5,torch::RestrictPtrTraits>(),
         fmap2.packed_accessor32<scalar_t,5,torch::RestrictPtrTraits>(),
         coords.packed_accessor32<float,5,torch::RestrictPtrTraits>(),
-        ii.packed_accessor32<long,1,torch::RestrictPtrTraits>(),
-        jj.packed_accessor32<long,1,torch::RestrictPtrTraits>(),
+        ii.packed_accessor32<int64_t,1,torch::RestrictPtrTraits>(),
+        jj.packed_accessor32<int64_t,1,torch::RestrictPtrTraits>(),
         corr.packed_accessor32<scalar_t,6,torch::RestrictPtrTraits>());
   }));
 
@@ -275,8 +275,8 @@ std::vector<torch::Tensor> corr_cuda_backward(
       fmap1.packed_accessor32<scalar_t,5,torch::RestrictPtrTraits>(),
       fmap2.packed_accessor32<scalar_t,5,torch::RestrictPtrTraits>(),
       coords.packed_accessor32<float,5,torch::RestrictPtrTraits>(),
-      ii.packed_accessor32<long,1,torch::RestrictPtrTraits>(),
-      jj.packed_accessor32<long,1,torch::RestrictPtrTraits>(),
+      ii.packed_accessor32<int64_t,1,torch::RestrictPtrTraits>(),
+      jj.packed_accessor32<int64_t,1,torch::RestrictPtrTraits>(),
       corr_grad.packed_accessor32<float,6,torch::RestrictPtrTraits>(),
       fmap1_grad.packed_accessor32<scalar_t,5,torch::RestrictPtrTraits>(),
       fmap2_grad.packed_accessor32<scalar_t,5,torch::RestrictPtrTraits>());

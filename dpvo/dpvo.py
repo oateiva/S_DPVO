@@ -4,15 +4,14 @@ import torch.nn.functional as F
 
 from . import fastba
 from . import altcorr
-import lietorch
-from lietorch import SE3
+import pypose as pp
 
 from .net import VONet
 from .utils import *
 from . import projective_ops as pops
 
 autocast = torch.autocast
-Id = SE3.Identity(1, device="cuda")
+Id = pp.identity_SE3(1, device="cuda")
 
 
 class DPVO:
@@ -133,10 +132,10 @@ class DPVO:
 
     def get_pose(self, t):
         if t in self.traj:
-            return SE3(self.traj[t])
+            return pp.SE3(self.traj[t])
 
         t0, dP = self.delta[t]
-        return dP * self.get_pose(t0)
+        return dP @ self.get_pose(t0)
 
     def terminate(self):
         """ interpolate missing poses """
@@ -145,8 +144,8 @@ class DPVO:
             self.traj[self.tstamps_[i].item()] = self.poses_[i]
 
         poses = [self.get_pose(t) for t in range(self.counter)]
-        poses = lietorch.stack(poses, dim=0)
-        poses = poses.inv().data.cpu().numpy()
+        poses = pp.SE3(torch.stack([p.tensor() for p in poses], dim=0))
+        poses = poses.Inv().tensor().cpu().numpy()
         tstamps = np.array(self.tlist, dtype=float)
 
         return poses, tstamps
@@ -163,7 +162,7 @@ class DPVO:
     def reproject(self, indicies=None):
         """ reproject patch k from i -> j """
         (ii, jj, kk) = indicies if indicies is not None else (self.ii, self.jj, self.kk)
-        coords = pops.transform(SE3(self.poses), self.patches, self.intrinsics, ii, jj, kk)
+        coords = pops.transform(pp.SE3(self.poses), self.patches, self.intrinsics, ii, jj, kk)
         return coords.permute(0, 1, 4, 2, 3).contiguous()
 
     def append_factors(self, ii, jj):
@@ -203,7 +202,7 @@ class DPVO:
         jj = self.jj[k]
         kk = self.kk[k]
 
-        flow = pops.flow_mag(SE3(self.poses), self.patches, self.intrinsics, ii, jj, kk, beta=0.5)
+        flow = pops.flow_mag(pp.SE3(self.poses), self.patches, self.intrinsics, ii, jj, kk, beta=0.5)
         return flow.mean().item()
 
     def keyframe(self):
@@ -217,7 +216,7 @@ class DPVO:
             t0 = self.tstamps_[k-1].item()
             t1 = self.tstamps_[k].item()
 
-            dP = SE3(self.poses_[k]) * SE3(self.poses_[k-1]).inv()
+            dP = pp.SE3(self.poses_[k]) @ pp.SE3(self.poses_[k-1]).Inv()
             self.delta[t1] = (t0, dP)
 
             to_remove = (self.ii == k) | (self.jj == k)
@@ -269,7 +268,7 @@ class DPVO:
             except:
                 print("Warning BA failed...")
             
-            points = pops.point_cloud(SE3(self.poses), self.patches[:, :self.m], self.intrinsics, self.ix[:self.m])
+            points = pops.point_cloud(pp.SE3(self.poses), self.patches[:, :self.m], self.intrinsics, self.ix[:self.m])
             points = (points[...,1,1,:3] / points[...,1,1,3:]).reshape(-1, 3)
             self.points_[:len(points)] = points[:]
                 
@@ -322,11 +321,11 @@ class DPVO:
 
         if self.n > 1:
             if self.cfg.MOTION_MODEL == 'DAMPED_LINEAR':
-                P1 = SE3(self.poses_[self.n-1])
-                P2 = SE3(self.poses_[self.n-2])                
-                
-                xi = self.cfg.MOTION_DAMPING * (P1 * P2.inv()).log()
-                tvec_qvec = (SE3.exp(xi) * P1).data
+                P1 = pp.SE3(self.poses_[self.n-1])
+                P2 = pp.SE3(self.poses_[self.n-2])
+
+                xi = self.cfg.MOTION_DAMPING * (P1 @ P2.Inv()).Log()
+                tvec_qvec = (pp.se3(xi).Exp() @ P1).tensor()
                 self.poses_[self.n] = tvec_qvec
             else:
                 tvec_qvec = self.poses[self.n-1]
